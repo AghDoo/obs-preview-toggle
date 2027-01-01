@@ -34,3 +34,16 @@ jobs:
           name: obs-preview-toggle-windows-x64
           path: release/*-windows-x64.zip
           if-no-files-found: error
+      - name: Test dock separators
+        shell: pwsh
+        run: |
+          cmake --build build_x64 --config Release --target dock-resize-test
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $qt = Get-ChildItem .deps -Recurse -Filter Qt6Widgets.dll | Select-Object -First 1
+          $platform = Get-ChildItem .deps -Recurse -Filter qwindows.dll | Select-Object -First 1
+          $test = Get-ChildItem build_x64 -Recurse -Filter dock-resize-test.exe | Select-Object -First 1
+          if (!$qt -or !$platform -or !$test) { throw 'Missing Qt test runtime' }
+          $env:PATH = "$($qt.DirectoryName);$env:PATH"
+          $env:QT_QPA_PLATFORM_PLUGIN_PATH = $platform.DirectoryName
+          & $test.FullName
+          if ($LASTEXITCODE) { throw "Dock test failed ($LASTEXITCODE)" }

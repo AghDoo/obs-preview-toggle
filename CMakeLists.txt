@@ -20,3 +20,6 @@ target_link_libraries(${CMAKE_PROJECT_NAME} PRIVATE OBS::libobs OBS::obs-fronten
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE src/plugin-main.cpp)
 
 set_target_properties_plugin(${CMAKE_PROJECT_NAME} PROPERTIES OUTPUT_NAME ${_name})
+
+add_executable(dock-resize-test EXCLUDE_FROM_ALL tests/dock-resize.cpp)
+target_link_libraries(dock-resize-test PRIVATE Qt6::Widgets)
