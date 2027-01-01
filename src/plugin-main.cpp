@@ -10,6 +10,8 @@
 #include <QPointer>
 #include <QStatusBar>
 
+#include "preview-layout.hpp"
+
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "en-US")
 
@@ -36,6 +38,7 @@ class PreviewToggle final : public QObject {
 public:
 	PreviewToggle(QMainWindow *window, QWidget *previewCenter, QAction *action)
 		: center(previewCenter),
+		  layout(window, previewCenter),
 		  toolsAction(action),
 		  statusBar(window->statusBar())
 	{
@@ -62,8 +65,6 @@ public:
 	{
 		if (hotkey != OBS_INVALID_HOTKEY_ID)
 			obs_hotkey_unregister(hotkey);
-		if (center && hidden)
-			center->show();
 		delete toolsAction.data();
 	}
 
@@ -93,7 +94,7 @@ public:
 		toolsAction->setChecked(!visible);
 		if (!visible && stopOnHide)
 			obs_frontend_set_preview_enabled(false);
-		center->setVisible(visible);
+		layout.setVisible(visible);
 	}
 
 	void checkRendering(const char *event)
@@ -131,6 +132,7 @@ private:
 	}
 
 	QPointer<QWidget> center;
+	PreviewLayout layout;
 	QPointer<QAction> toolsAction;
 	QPointer<QStatusBar> statusBar;
 	obs_hotkey_id hotkey = OBS_INVALID_HOTKEY_ID;
@@ -208,7 +210,7 @@ bool obs_module_load(void)
 
 	obs_frontend_add_event_callback(onFrontendEvent, nullptr);
 	subscribed = true;
-	obs_log(LOG_INFO, "Loaded version %s", PLUGIN_VERSION);
+	obs_log(LOG_INFO, "Loaded version %s (dock resize test)", PLUGIN_VERSION);
 	return true;
 }
 
