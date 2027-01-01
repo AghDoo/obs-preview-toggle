@@ -2,10 +2,10 @@
 
 [English](README.md)
 
-在 **工具 → 顯示預覽區** 切換主視窗版面。
+在 **工具 → 隱藏預覽區** 切換主視窗版面。此選項預設未勾選。
 
-- 取消勾選會隱藏預覽區和來源工具列、停止預覽渲染，讓停駐視窗填補空間。
-- 勾選會顯示預覽區，保留 OBS 當下的渲染狀態。若渲染已停止，可在 OBS 預覽區手動啟用。
+- **勾選**會隱藏預覽區和來源工具列、停止預覽渲染，讓停駐視窗填補空間。
+- **取消勾選**會顯示預覽區，保留 OBS 當下的渲染狀態。若渲染已停止，可在 OBS 預覽區手動啟用。
 - 重啟 OBS 會恢復上次的版面。若上次為隱藏，啟動時也會停止預覽渲染。各設定檔共用版面偏好。
 - Studio Mode 會暫時顯示中央區域並停用切換功能。退出時只恢復版面，保留當下的渲染狀態。
 
@@ -17,7 +17,7 @@
 
 ## Windows x64 安裝
 
-適用於 OBS Studio 33。從 GitHub Actions 下載「obs-preview-toggle-windows-x64」並解開內層版本 ZIP。關閉 OBS，將整個 obs-preview-toggle 資料夾複製到一般版的「C:\ProgramData\obs-studio\plugins\」或可攜版的「<OBS 目錄>\plugins\」，確認 DLL 和 data 資料夾位於同一層後重啟。若無法辨識預覽元件，外掛會略過版面操作並記錄警告。
+適用於 OBS Studio 33。從[最新版本](https://github.com/AghDoo/obs-preview-toggle/releases/latest)下載 Windows x64 ZIP。關閉 OBS，解壓縮後將整個 `obs-preview-toggle` 資料夾複製到一般版的 `C:\ProgramData\obs-studio\plugins\` 或可攜版的 `<OBS 目錄>\plugins\`，確認 DLL 和 `data` 資料夾位於同一層後重啟。若無法辨識預覽元件，外掛會略過版面操作並記錄警告。
 
 ## 驗收
 
