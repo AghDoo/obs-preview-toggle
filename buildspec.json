@@ -38,7 +38,7 @@
     },
     "name": "obs-preview-toggle",
     "displayName": "OBS Preview Toggle",
-    "version": "0.2.0",
+    "version": "0.2.1",
     "author": "AghDoo",
     "website": "https://github.com/AghDoo/obs-preview-toggle",
     "email": "AghDoo"

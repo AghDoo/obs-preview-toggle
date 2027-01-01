@@ -90,7 +90,7 @@ public:
 		const bool studio = obs_frontend_preview_program_mode_active();
 		const bool visible = studio || !hidden;
 		toolsAction->setEnabled(!studio);
-		toolsAction->setChecked(visible);
+		toolsAction->setChecked(!visible);
 		if (!visible && stopOnHide)
 			obs_frontend_set_preview_enabled(false);
 		center->setVisible(visible);
