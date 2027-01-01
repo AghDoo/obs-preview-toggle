@@ -1,59 +1,23 @@
-# OBS Plugin Template
+# OBS Preview Toggle
 
-## Introduction
+[繁體中文](README.zh-TW.md)
 
-The plugin template is meant to be used as a starting point for OBS Studio plugin development. It includes:
+Use **Tools → Show Preview Area** to free up space for docked panels.
 
-* Boilerplate plugin source code
-* A CMake project file
-* GitHub Actions workflows and repository actions
+- Uncheck to hide the center of the main window, including the source toolbar, and disable preview rendering.
+- Check to show the area with OBS's current rendering setting. Enable the preview in OBS if needed.
+- OBS remembers visibility across restarts and profiles. Restoring a hidden layout at startup disables preview rendering. Studio Mode temporarily shows the area and suspends the toggle. Leaving Studio Mode restores the layout without changing rendering.
 
-## Supported Build Environments
+Bind **Toggle Preview Area** under **Settings → Hotkeys**. The binding is profile-specific.
 
-| Platform  | Tool   |
-|-----------|--------|
-| Windows   | Visual Studio 17 2022 |
-| macOS     | XCode 16.0 |
-| Windows, macOS  | CMake 3.30.5 |
-| Ubuntu 24.04 | CMake 3.28.3 |
-| Ubuntu 24.04 | `ninja-build` |
-| Ubuntu 24.04 | `pkg-config`
-| Ubuntu 24.04 | `build-essential` |
+The plugin checks for a hidden area with preview rendering enabled only after startup restoration, when streaming starts, and when recording starts. Outside Studio Mode, it shows a 10-second status message and logs a warning without changing rendering. It suppresses repeats until you toggle the area or a check finds rendering disabled.
 
-## Quick Start
+## Windows x64 prototype
 
-An absolute bare-bones [Quick Start Guide](https://github.com/obsproject/obs-plugintemplate/wiki/Quick-Start-Guide) is available in the wiki.
+This prototype targets OBS Studio 33 on Windows x64. The plugin recognizes the native preview widgets before changing the layout. If a later OBS version changes the widget structure, the plugin logs a warning and skips the layout change. Check the [繁體中文 version](README.zh-TW.md#驗收) for the manual validation steps, including the DeckLink chain.
 
-## Documentation
+GitHub Actions builds the plugin on a Windows runner. Download the `obs-preview-toggle-windows-x64` artifact from the workflow run, then extract the versioned ZIP inside it.
 
-All documentation can be found in the [Plugin Template Wiki](https://github.com/obsproject/obs-plugintemplate/wiki).
+Copy the extracted `obs-preview-toggle` folder to `C:\ProgramData\obs-studio\plugins\`. For [portable OBS 33](https://obsproject.com/kb/legacy-plugin-developer-info), copy it to `<OBS folder>\plugins\`. The DLL and the `data` directory sit side by side within the plugin folder. Restart OBS after copying the files. To remove the plugin, close OBS and remove that plugin folder.
 
-Suggested reading to get up and running:
-
-* [Getting started](https://github.com/obsproject/obs-plugintemplate/wiki/Getting-Started)
-* [Build system requirements](https://github.com/obsproject/obs-plugintemplate/wiki/Build-System-Requirements)
-* [Build system options](https://github.com/obsproject/obs-plugintemplate/wiki/CMake-Build-System-Options)
-
-## GitHub Actions & CI
-
-Default GitHub Actions workflows are available for the following repository actions:
-
-* `push`: Run for commits or tags pushed to `master` or `main` branches.
-* `pr-pull`: Run when a Pull Request has been pushed or synchronized.
-* `dispatch`: Run when triggered by the workflow dispatch in GitHub's user interface.
-* `build-project`: Builds the actual project and is triggered by other workflows.
-* `check-format`: Checks CMake and plugin source code formatting and is triggered by other workflows.
-
-The workflows make use of GitHub repository actions (contained in `.github/actions`) and build scripts (contained in `.github/scripts`) which are not needed for local development, but might need to be adjusted if additional/different steps are required to build the plugin.
-
-### Retrieving build artifacts
-
-Successful builds on GitHub Actions will produce build artifacts that can be downloaded for testing. These artifacts are commonly simple archives and will not contain package installers or installation programs.
-
-### Building a Release
-
-To create a release, an appropriately named tag needs to be pushed to the `main`/`master` branch using semantic versioning (e.g., `12.3.4`, `23.4.5-beta2`). A draft release will be created on the associated repository with generated installer packages or installation programs attached as release artifacts.
-
-## Signing and Notarizing on macOS
-
-Basic concepts of codesigning and notarization on macOS are explained in the correspodning [Wiki article](https://github.com/obsproject/obs-plugintemplate/wiki/Codesigning-On-macOS) which has a specific section for the [GitHub Actions setup](https://github.com/obsproject/obs-plugintemplate/wiki/Codesigning-On-macOS#setting-up-code-signing-for-github-actions).
+See [LICENSE](LICENSE) for licensing.
