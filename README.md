@@ -2,17 +2,15 @@
 
 [繁體中文](README.zh-TW.md)
 
-OBS Preview Toggle is a small OBS Studio plugin that hides the native preview area so docked panels can use the available space. It can also switch OBS's preview rendering independently.
+Use **Tools → Show Preview Area** to free up space for docked panels.
 
-## Use
+- Uncheck to hide the center of the main window, including the source toolbar, and disable preview rendering.
+- Check to show the area with OBS's current rendering setting. Enable the preview in OBS if needed.
+- OBS remembers visibility across restarts and profiles. Restoring a hidden layout at startup disables preview rendering. Studio Mode temporarily shows the area and suspends the toggle. Leaving Studio Mode restores the layout without changing rendering.
 
-Open **Tools → OBS Preview Toggle** in normal preview mode:
+Bind **Toggle Preview Area** under **Settings → Hotkeys**. The binding is profile-specific.
 
-- **Hide / Show Preview Area** collapses or restores the center of the main window, including the source toolbar. The render setting is left alone.
-- **Disable / Enable Preview Rendering** changes OBS's native preview setting without changing the layout.
-- **Hide Preview Area and Disable Rendering** does both. Showing the area restores rendering if this action disabled it. If you change rendering separately, that choice takes precedence.
-
-Bind **OBS Preview Toggle: Show/Hide Preview Area** under **Settings → Hotkeys**. OBS saves the binding with the current profile. The panel starts visible each time OBS opens. Entering Studio Mode restores the panel and pauses the plugin's controls so the Preview, Program, and transition controls stay accessible.
+The plugin checks for a hidden area with preview rendering enabled only after startup restoration, when streaming starts, and when recording starts. Outside Studio Mode, it shows a 10-second status message and logs a warning without changing rendering. It suppresses repeats until you toggle the area or a check finds rendering disabled.
 
 ## Windows x64 prototype
 

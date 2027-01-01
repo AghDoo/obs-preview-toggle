@@ -7,8 +7,8 @@
 
 #include <QAction>
 #include <QMainWindow>
-#include <QMenu>
 #include <QPointer>
+#include <QStatusBar>
 
 OBS_DECLARE_MODULE()
 OBS_MODULE_USE_DEFAULT_LOCALE(PLUGIN_NAME, "en-US")
@@ -37,23 +37,13 @@ public:
 	PreviewToggle(QMainWindow *window, QWidget *previewCenter, QAction *action)
 		: center(previewCenter),
 		  toolsAction(action),
-		  menu(new QMenu(window))
+		  statusBar(window->statusBar())
 	{
-		toolsAction->setMenu(menu);
-		auto *panel = menu->addAction(QString(), this, &PreviewToggle::togglePanel);
-		auto *render = menu->addAction(QString(), this, &PreviewToggle::toggleRendering);
-		auto *both = menu->addAction(QString(), this, &PreviewToggle::toggleBoth);
-		connect(menu, &QMenu::aboutToShow, this, [this, panel, render, both] {
-			panel->setText(obs_module_text(hidden ? "ShowPanel" : "HidePanel"));
-			const bool rendering = obs_frontend_preview_enabled();
-			render->setText(obs_module_text(rendering ? "DisableRendering" : "EnableRendering"));
-			both->setText(obs_module_text("HideBoth"));
-			const bool enabled = available();
-			panel->setEnabled(enabled);
-			render->setEnabled(enabled);
-			both->setEnabled(enabled);
-			both->setVisible(!hidden);
-		});
+		toolsAction->setCheckable(true);
+		connect(toolsAction, &QAction::triggered, this, &PreviewToggle::togglePanel);
+		if (auto *config = obs_frontend_get_user_config())
+			hidden = config_get_bool(config, PLUGIN_NAME, "Hidden");
+		applyLayout(true);
 
 		hotkey = obs_hotkey_register_frontend(
 			panelHotkeyName, obs_module_text("ToggleHotkey"),
@@ -75,7 +65,6 @@ public:
 		if (center && hidden)
 			center->show();
 		delete toolsAction.data();
-		delete menu.data();
 	}
 
 	void loadHotkey()
@@ -92,68 +81,64 @@ public:
 		obs_data_release(data);
 	}
 
-	void enterStudioMode()
+	void applyLayout(bool stopOnHide)
 	{
-		// 保留 Studio Mode 的 Preview、Program 與轉場控制。
-		if (center && hidden)
-			center->show();
-		hidden = false;
-	}
-
-	void restoreRendering()
-	{
-		if (!restoreRender || obs_frontend_preview_program_mode_active())
+		if (!center || !toolsAction)
 			return;
 
-		restoreRender = false;
-		if (!obs_frontend_preview_enabled())
-			obs_frontend_set_preview_enabled(true);
+		// Studio Mode 暫時顯示中央區域，保留使用者的偏好。
+		const bool studio = obs_frontend_preview_program_mode_active();
+		const bool visible = studio || !hidden;
+		toolsAction->setEnabled(!studio);
+		toolsAction->setChecked(visible);
+		if (!visible && stopOnHide)
+			obs_frontend_set_preview_enabled(false);
+		center->setVisible(visible);
+	}
+
+	void checkRendering(const char *event)
+	{
+		if (!center || !hidden || obs_frontend_preview_program_mode_active())
+			return;
+
+		if (!obs_frontend_preview_enabled()) {
+			warned = false;
+			return;
+		}
+		if (warned)
+			return;
+
+		warned = true;
+		obs_log(LOG_WARNING, "Preview area hidden with preview enabled (%s).", event);
+		if (statusBar)
+			statusBar->showMessage(obs_module_text("RenderingWarning"), 10000);
 	}
 
 private:
-	bool available() const { return center && !obs_frontend_preview_program_mode_active(); }
-
 	void togglePanel()
 	{
-		if (!available())
+		if (!center || obs_frontend_preview_program_mode_active())
 			return;
 
 		hidden = !hidden;
-		// 收起 QMainWindow 的中央容器，讓停駐視窗填補空間。
-		center->setVisible(!hidden);
-		if (!hidden)
-			restoreRendering();
-	}
-
-	void toggleRendering()
-	{
-		if (!available())
-			return;
-
-		restoreRender = false;
-		obs_frontend_set_preview_enabled(!obs_frontend_preview_enabled());
-	}
-
-	void toggleBoth()
-	{
-		if (!available() || hidden)
-			return;
-
-		if (obs_frontend_preview_enabled()) {
-			restoreRender = true;
-			obs_frontend_set_preview_enabled(false);
-		}
-		togglePanel();
+		warned = false;
+		applyLayout(true);
+		auto *config = obs_frontend_get_user_config();
+		if (config)
+			config_set_bool(config, PLUGIN_NAME, "Hidden", hidden);
+		if (!config || config_save_safe(config, "tmp", nullptr) != CONFIG_SUCCESS)
+			obs_log(LOG_WARNING, "Failed to save preview visibility.");
 	}
 
 	QPointer<QWidget> center;
 	QPointer<QAction> toolsAction;
-	QPointer<QMenu> menu;
+	QPointer<QStatusBar> statusBar;
 	obs_hotkey_id hotkey = OBS_INVALID_HOTKEY_ID;
 	bool hidden = false;
-	bool restoreRender = false;
+	bool warned = false;
 };
 
+bool subscribed = false;
 PreviewToggle *controller = nullptr;
 
 void onFrontendEvent(obs_frontend_event event, void *);
@@ -161,8 +146,7 @@ void onFrontendEvent(obs_frontend_event event, void *);
 void unload()
 {
 	obs_frontend_remove_event_callback(onFrontendEvent, nullptr);
-	if (controller)
-		controller->restoreRendering();
+	subscribed = false;
 	delete controller;
 	controller = nullptr;
 }
@@ -183,8 +167,10 @@ void onFrontendEvent(obs_frontend_event event, void *)
 		}
 
 		auto *action = static_cast<QAction *>(obs_frontend_add_tools_menu_qaction(obs_module_text("ToolMenu")));
-		if (action)
+		if (action) {
 			controller = new PreviewToggle(window, center, action);
+			controller->checkRendering("startup");
+		}
 		return;
 	}
 
@@ -193,10 +179,14 @@ void onFrontendEvent(obs_frontend_event event, void *)
 
 	switch (event) {
 	case OBS_FRONTEND_EVENT_STUDIO_MODE_ENABLED:
-		controller->enterStudioMode();
-		break;
 	case OBS_FRONTEND_EVENT_STUDIO_MODE_DISABLED:
-		controller->restoreRendering();
+		controller->applyLayout(false);
+		break;
+	case OBS_FRONTEND_EVENT_STREAMING_STARTED:
+		controller->checkRendering("streaming started");
+		break;
+	case OBS_FRONTEND_EVENT_RECORDING_STARTED:
+		controller->checkRendering("recording started");
 		break;
 	case OBS_FRONTEND_EVENT_PROFILE_CHANGED:
 		controller->loadHotkey();
@@ -210,19 +200,20 @@ void onFrontendEvent(obs_frontend_event event, void *)
 
 bool obs_module_load(void)
 {
-	// 較舊的 OBS SDK 仍可用於連結，但首版只支援 OBS 33 起的預覽控制。
+	// 較舊的 OBS SDK 仍可用於連結，但外掛只支援 OBS 33 起的預覽控制。
 	if (obs_get_version() < MAKE_SEMANTIC_VERSION(33, 0, 0)) {
 		obs_log(LOG_WARNING, "OBS Studio 33 or newer is required.");
 		return false;
 	}
 
 	obs_frontend_add_event_callback(onFrontendEvent, nullptr);
+	subscribed = true;
 	obs_log(LOG_INFO, "Loaded version %s", PLUGIN_VERSION);
 	return true;
 }
 
 void obs_module_unload(void)
 {
-	if (controller)
+	if (subscribed)
 		unload();
 }
